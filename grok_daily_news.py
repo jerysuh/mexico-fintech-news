@@ -15,7 +15,7 @@ NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER") 
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") 
 EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
-receivers = [email.strip() for email in EMAIL_RECEIVER.split(",")]
+receivers = [email.strip() for email in EMAIL_RECEIVER.split(";")]
 
 KEYWORDS = ['bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech', 'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika', 'omo', 'SOFOM', 'didi']
 QUERY = '(' + ' OR '.join(KEYWORDS) + ') (Mexico OR México)'  # Combine keywords into a query
