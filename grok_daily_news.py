@@ -21,6 +21,10 @@ if not EMAIL_RECEIVER:
 # Use semicolon-separated emails in Secrets:  a@x.com;b@y.com
 receivers = [email.strip() for email in EMAIL_RECEIVER.split(";")]
 
+# === NEW: Print receivers for debugging === 
+print("DEBUG: Raw EMAIL_RECEIVER =", EMAIL_RECEIVER) 
+print("DEBUG: Parsed receivers list =", receivers)
+
 KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
