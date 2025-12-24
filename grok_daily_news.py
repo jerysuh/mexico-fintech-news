@@ -23,7 +23,8 @@ print("DEBUG: receivers =", receivers)
 KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
-    'omo', 'SOFOM', 'didi'
+    'omo', 'SOFOM', 'didi','inclusión financiera','Aplazo',
+    'Mercado','Fintech','Plata'
 ]
 
 # NewsAPI does NOT support explicit AND reliably → use implicit AND
