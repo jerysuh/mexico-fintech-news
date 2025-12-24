@@ -114,7 +114,7 @@ def send_email(content):
 
     msg = MIMEMultipart()
     msg['From'] = EMAIL_SENDER
-    msg['To'] = ", ".join(receivers)  # prettier display
+    msg['To'] = EMAIL_RECEIVER  
     msg['Subject'] = subject
 
     body = f"Here are the latest news articles related to Mexican fintech keywords:\n\n{content}"
@@ -124,7 +124,7 @@ def send_email(content):
         server = smtplib.SMTP('smtp.gmail.com', 587)
         server.starttls()
         server.login(EMAIL_SENDER, EMAIL_PASSWORD)
-        server.sendmail(EMAIL_SENDER, EMAIL_RECEIVER, msg.as_string())
+        server.sendmail(EMAIL_SENDER, receivers, msg.as_string())
         server.quit()
         print("Email sent successfully!")
     except Exception as e:
