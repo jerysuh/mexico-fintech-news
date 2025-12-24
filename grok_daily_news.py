@@ -7,28 +7,38 @@ from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
 from googletrans import Translator
 
-# Note: You'll need to sign up for a free API key at https://newsapi.org/ and replace 'YOUR_NEWSAPI_KEY' below.
-# This script uses NewsAPI to fetch news. It searches for articles in Spanish from Mexico-related sources.
-# Run this script daily via a scheduler like cron (on Linux/Mac) or Task Scheduler (on Windows).
-
-NEWSAPI_KEY = os.getenv("NEWSAPI_KEY") 
-EMAIL_SENDER = os.getenv("EMAIL_SENDER") 
-EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") 
+# Load environment variables
+NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
+EMAIL_SENDER = os.getenv("EMAIL_SENDER")
+EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
+
+# Safety check
+if not EMAIL_RECEIVER:
+    raise ValueError("EMAIL_RECEIVER environment variable is missing.")
+
+# IMPORTANT: GitHub Actions may break comma-separated values.
+# Use semicolon-separated emails in Secrets:  a@x.com;b@y.com
 receivers = [email.strip() for email in EMAIL_RECEIVER.split(";")]
 
-KEYWORDS = ['bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech', 'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika', 'omo', 'SOFOM', 'didi']
-QUERY = '(' + ' OR '.join(KEYWORDS) + ') (Mexico OR México)'  # Combine keywords into a query
+KEYWORDS = [
+    'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
+    'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
+    'omo', 'SOFOM', 'didi'
+]
+
+# NewsAPI does NOT support explicit AND reliably → use implicit AND
+QUERY = '(' + ' OR '.join(KEYWORDS) + ') (Mexico OR México)'
+
 
 def fetch_news():
     url = 'https://newsapi.org/v2/everything'
 
-    # === NEW === 计算“昨天”的日期范围
-    yesterday = datetime.now() - timedelta(days=1)
+    # Calculate yesterday's date (UTC)
+    yesterday = datetime.utcnow() - timedelta(days=1)
     from_date = yesterday.strftime("%Y-%m-%d")
     to_date = yesterday.strftime("%Y-%m-%d")
 
-    # === NEW === 限制只抓昨天的新闻
     base_params = {
         'q': QUERY,
         'sortBy': 'publishedAt',
@@ -38,7 +48,6 @@ def fetch_news():
         'pageSize': 50
     }
 
-    # === CHANGED === 英文 + 西班牙文
     params_en = base_params.copy()
     params_en['language'] = 'en'
 
@@ -57,7 +66,7 @@ def fetch_news():
     articles_es = response_es.json().get('articles', [])
     all_articles = articles_en + articles_es
 
-    # 去重
+    # Deduplicate by URL
     seen_urls = set()
     unique_articles = []
     for article in all_articles:
@@ -66,8 +75,8 @@ def fetch_news():
             seen_urls.add(url)
             unique_articles.append(article)
 
-    news_content = ""
     translator = Translator()
+    news_content = ""
 
     for article in unique_articles:
         title = article.get('title', 'No title available')
@@ -90,7 +99,7 @@ def fetch_news():
                     f"Published: {published}\n"
                     f"Link: {url}\n\n"
                 )
-        except Exception as e:
+        except Exception:
             news_content += (
                 f"Title: {title}\n"
                 f"Published: {published}\n"
@@ -99,20 +108,21 @@ def fetch_news():
 
     return news_content or "No new articles found yesterday."
 
+
 def send_email(content):
     today = datetime.now().strftime("%Y-%m-%d")
     subject = f"Daily Mexican Fintech News - {today}"
-    
+
     msg = MIMEMultipart()
     msg['From'] = EMAIL_SENDER
-    msg['To'] = EMAIL_RECEIVER
+    msg['To'] = ", ".join(receivers)  # prettier display
     msg['Subject'] = subject
-    
+
     body = f"Here are the latest news articles related to Mexican fintech keywords:\n\n{content}"
     msg.attach(MIMEText(body, 'plain'))
-    
+
     try:
-        server = smtplib.SMTP('smtp.gmail.com', 587)  # For Gmail; adjust for other providers
+        server = smtplib.SMTP('smtp.gmail.com', 587)
         server.starttls()
         server.login(EMAIL_SENDER, EMAIL_PASSWORD)
         server.sendmail(EMAIL_SENDER, receivers, msg.as_string())
@@ -120,6 +130,7 @@ def send_email(content):
         print("Email sent successfully!")
     except Exception as e:
         print(f"Error sending email: {e}")
+
 
 if __name__ == "__main__":
     news = fetch_news()
