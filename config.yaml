@@ -1,0 +1,4 @@
+schedule:
+  time: "08:00"   # 每天早上8点执行
+  timezone: "America/Mexico_City"
+  summary_model: "gpt-5"

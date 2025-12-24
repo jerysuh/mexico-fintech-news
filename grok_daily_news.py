@@ -1,12 +1,10 @@
 #!/usr/bin/python3
 import os
-import os
 import requests
 import smtplib
 from email.mime.text import MIMEText
-from datetime import datetime, timedelta
 from email.mime.multipart import MIMEMultipart
-from datetime import datetime
+from datetime import datetime, timedelta
 from googletrans import Translator
 
 # Note: You'll need to sign up for a free API key at https://newsapi.org/ and replace 'YOUR_NEWSAPI_KEY' below.
@@ -17,9 +15,10 @@ NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER") 
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") 
 EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
+receivers = [email.strip() for email in EMAIL_RECEIVER.split(",")]
 
 KEYWORDS = ['bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech', 'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika', 'omo', 'SOFOM', 'didi']
-QUERY = '(' + ' OR '.join(KEYWORDS) + ')(Mexico OR México)'  # Combine keywords into a query
+QUERY = '(' + ' OR '.join(KEYWORDS) + ') AND (Mexico OR México)'  # Combine keywords into a query
 
 def fetch_news():
     url = 'https://newsapi.org/v2/everything'
@@ -92,7 +91,11 @@ def fetch_news():
                     f"Link: {url}\n\n"
                 )
         except Exception as e:
-            news_content += f"Title: {title}\nLink: {url}\n\n"
+            news_content += (
+                f"Title: {title}\n"
+                f"Published: {published}\n"
+                f"Link: {url}\n\n"
+            )
 
     return news_content or "No new articles found yesterday."
 
@@ -112,7 +115,7 @@ def send_email(content):
         server = smtplib.SMTP('smtp.gmail.com', 587)  # For Gmail; adjust for other providers
         server.starttls()
         server.login(EMAIL_SENDER, EMAIL_PASSWORD)
-        server.sendmail(EMAIL_SENDER, EMAIL_RECEIVER, msg.as_string())
+        server.sendmail(EMAIL_SENDER, receivers, msg.as_string())
         server.quit()
         print("Email sent successfully!")
     except Exception as e:
@@ -121,70 +124,3 @@ def send_email(content):
 if __name__ == "__main__":
     news = fetch_news()
     send_email(news)
-
-
-'''
-
-def fetch_news():
-    url = 'https://newsapi.org/v2/everything'
-    # Fetch both English and Spanish news by running two API calls and combining results
-    params_en = {
-        'q': QUERY,
-        'language': 'en',
-        'domains': None,
-        'sortBy': 'publishedAt',
-        'apiKey': NEWSAPI_KEY,
-        'pageSize': 20
-    }
-    params_es = {
-        'q': QUERY,
-        'language': 'es',
-        'domains': None,
-        'sortBy': 'publishedAt',
-        'apiKey': NEWSAPI_KEY,
-        'pageSize': 20
-    }
-    response_en = requests.get(url, params=params_en)
-    response_es = requests.get(url, params=params_es)
-    
-    # Check for errors in both responses
-    if response_en.status_code != 200:
-        return f"Error fetching English news: {response_en.status_code}"
-    if response_es.status_code != 200:
-        return f"Error fetching Spanish news: {response_es.status_code}"
-    
-    # Combine articles from both responses
-    articles_en = response_en.json().get('articles', [])
-    articles_es = response_es.json().get('articles', [])
-    all_articles = articles_en + articles_es
-    
-    # Remove duplicates based on URL
-    seen_urls = set()
-    unique_articles = []
-    for article in all_articles:
-        url = article.get('url', '')
-        if url and url not in seen_urls:
-            seen_urls.add(url)
-            unique_articles.append(article)
-    
-    news_content = ""
-    translator = Translator()
-    for article in unique_articles:
-        title = article.get('title', 'No title available')
-        url = article.get('url', 'No URL available')
-        # Detect if title is in Spanish and translate if needed
-        try:
-            detected_lang = translator.detect(title).lang
-            if detected_lang == 'es':
-                english_title = translator.translate(title, src='es', dest='en').text
-                news_content += f"Title (ES): {title}\nTitle (EN): {english_title}\nLink: {url}\n\n"
-            else:
-                # Already in English or other language
-                news_content += f"Title: {title}\nLink: {url}\n\n"
-        except Exception as e:
-            # If translation fails, just use the original title
-            print(f"Translation error for '{title}': {e}")
-            news_content += f"Title: {title}\nLink: {url}\n\n"
-    
-    return news_content or "No new articles found today."
-    '''
