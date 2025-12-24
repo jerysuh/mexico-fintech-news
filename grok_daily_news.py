@@ -1,9 +1,5 @@
 #!/usr/bin/python3
 import os
-
-EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER") 
-print("DEBUG: Raw EMAIL_RECEIVER =", repr(EMAIL_RECEIVER))
-
 import requests
 import smtplib
 from email.mime.text import MIMEText
@@ -17,17 +13,8 @@ EMAIL_SENDER = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 #EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
 
-# Safety check
-if not EMAIL_RECEIVER:
-    raise ValueError("EMAIL_RECEIVER environment variable is missing.")
-
-# IMPORTANT: GitHub Actions may break comma-separated values.
-# Use semicolon-separated emails in Secrets:  a@x.com;b@y.com
-receivers = [email.strip() for email in EMAIL_RECEIVER.split(";")]
-
-# === NEW: Print receivers for debugging === 
-print("DEBUG: Raw EMAIL_RECEIVER =", EMAIL_RECEIVER) 
-print("DEBUG: Parsed receivers list =", receivers)
+receivers = [ "suh2012@outlook.com", "ying.he1998@outlook.com" ] # 用于邮件头显示 
+EMAIL_RECEIVER = ", ".join(receivers)
 
 KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
@@ -133,7 +120,7 @@ def send_email(content):
         server = smtplib.SMTP('smtp.gmail.com', 587)
         server.starttls()
         server.login(EMAIL_SENDER, EMAIL_PASSWORD)
-        server.sendmail(EMAIL_SENDER, receivers, msg.as_string())
+        server.sendmail(EMAIL_SENDER, EMAIL_RECEIVER, msg.as_string())
         server.quit()
         print("Email sent successfully!")
     except Exception as e:
