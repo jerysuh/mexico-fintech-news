@@ -1,5 +1,9 @@
 #!/usr/bin/python3
 import os
+
+EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER") 
+print("DEBUG: Raw EMAIL_RECEIVER =", repr(EMAIL_RECEIVER))
+
 import requests
 import smtplib
 from email.mime.text import MIMEText
@@ -7,13 +11,11 @@ from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
 from googletrans import Translator
 
-print("DEBUG: Script started")
-
 # Load environment variables
 NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
-EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
+#EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
 
 # Safety check
 if not EMAIL_RECEIVER:
