@@ -13,8 +13,12 @@ EMAIL_SENDER = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 #EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
 
-receivers = [ "suh2012@outlook.com", "ying.he1998@outlook.com" ] # 用于邮件头显示 
+receivers = ["suh2012@outlook.com", 
+            "ying.he1998@outlook.com"
+] # 用于邮件头显示 
 EMAIL_RECEIVER = ", ".join(receivers)
+
+print("DEBUG: receivers =", receivers)
 
 KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
