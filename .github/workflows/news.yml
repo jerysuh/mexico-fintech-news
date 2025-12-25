@@ -1,9 +1,9 @@
 name: Daily Mexican Fintech News
 
 on:
-  schedule:
+  #schedule:
     # 每天 UTC 12 点运行（换算时区）
-    - cron: '0 12 * * *'
+    #- cron: '0 12 * * *'
   workflow_dispatch:  # 允许手动触发
 
 jobs:
