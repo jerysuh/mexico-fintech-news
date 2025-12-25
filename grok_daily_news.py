@@ -67,17 +67,24 @@ def fetch_news():
     params_es['language'] = 'es'
     params_es['q'] = QUERY_ES
 
-    response_en = requests.get(url, params=params_en)
-    response_es = requests.get(url, params=params_es)
+    # -----------------------------
+    # 三次查询（English + Spanish）
+    # -----------------------------
+    all_articles = []
 
-    if response_en.status_code != 200:
-        return f"Error fetching English news: {response_en.status_code}"
-    if response_es.status_code != 200:
-        return f"Error fetching Spanish news: {response_es.status_code}"
+    for _ in range(3):
+        response_en = requests.get(url, params=params_en)
+        response_es = requests.get(url, params=params_es)
 
-    articles_en = response_en.json().get('articles', [])
-    articles_es = response_es.json().get('articles', [])
-    all_articles = articles_en + articles_es
+        if response_en.status_code == 200:
+            all_articles.extend(response_en.json().get('articles', []))
+
+        if response_es.status_code == 200:
+            all_articles.extend(response_es.json().get('articles', []))
+
+    # 如果三次都失败
+    if not all_articles:
+        return "Error: Unable to fetch news after 3 attempts."
 
     # -----------------------------
     # 自动去重（按 URL）
@@ -98,10 +105,7 @@ def fetch_news():
 
         for kw in KEYWORDS:
             kw_lower = kw.lower()
-
-            # 精准匹配整个单词，避免误判
             pattern = r'\b' + re.escape(kw_lower) + r'\b'
-
             if re.search(pattern, title_lower):
                 return True
 
