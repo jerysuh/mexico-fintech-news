@@ -28,8 +28,9 @@ KEYWORDS = [
 ]
 
 # NewsAPI does NOT support explicit AND reliably → use implicit AND
-QUERY = '(' + ' OR '.join(KEYWORDS) + ') (Mexico OR México)'
-
+#QUERY = '(' + ' OR '.join(KEYWORDS) + ') (Mexico OR México)'
+QUERY_EN = '(' + ' OR '.join(KEYWORDS) + ') AND Mexico' 
+QUERY_ES = '(' + ' OR '.join(KEYWORDS) + ') AND México'
 
 def fetch_news():
     url = 'https://newsapi.org/v2/everything'
@@ -39,20 +40,29 @@ def fetch_news():
     from_date = yesterday.strftime("%Y-%m-%d")
     to_date = yesterday.strftime("%Y-%m-%d")
 
+    # Build queries
+    QUERY_EN = '(' + ' OR '.join(KEYWORDS) + ') AND Mexico'
+    QUERY_ES = '(' + ' OR '.join(KEYWORDS) + ') AND México'
+    Q_IN_TITLE = ' OR '.join(KEYWORDS)
+
     base_params = {
-        'q': QUERY,
         'sortBy': 'publishedAt',
         'apiKey': NEWSAPI_KEY,
         'from': from_date,
         'to': to_date,
-        'pageSize': 50
+        'pageSize': 20,
+        'qInTitle': Q_IN_TITLE  # 强制标题包含关键词
     }
 
+    # English news: 必须包含 Mexico
     params_en = base_params.copy()
     params_en['language'] = 'en'
+    params_en['q'] = QUERY_EN
 
+    # Spanish news: 必须包含 México
     params_es = base_params.copy()
     params_es['language'] = 'es'
+    params_es['q'] = QUERY_ES
 
     response_en = requests.get(url, params=params_en)
     response_es = requests.get(url, params=params_es)
