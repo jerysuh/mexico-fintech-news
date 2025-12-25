@@ -27,11 +27,6 @@ KEYWORDS = [
     'Mercado','Fintech','Plata'
 ]
 
-# NewsAPI does NOT support explicit AND reliably → use implicit AND
-#QUERY = '(' + ' OR '.join(KEYWORDS) + ') (Mexico OR México)'
-QUERY_EN = '(' + ' OR '.join(KEYWORDS) + ') AND Mexico' 
-QUERY_ES = '(' + ' OR '.join(KEYWORDS) + ') AND México'
-
 def fetch_news():
     url = 'https://newsapi.org/v2/everything'
 
@@ -50,8 +45,8 @@ def fetch_news():
         'apiKey': NEWSAPI_KEY,
         'from': from_date,
         'to': to_date,
-        'pageSize': 20,
-        'qInTitle': Q_IN_TITLE  # 强制标题包含关键词
+        'pageSize': 50,
+        'qInTitle': Q_IN_TITLE  # 强制标题包含关键词（NewsAPI层）
     }
 
     # English news: 必须包含 Mexico
@@ -76,7 +71,9 @@ def fetch_news():
     articles_es = response_es.json().get('articles', [])
     all_articles = articles_en + articles_es
 
-    # Deduplicate by URL
+    # -----------------------------
+    # 自动去重（按 URL）
+    # -----------------------------
     seen_urls = set()
     unique_articles = []
     for article in all_articles:
@@ -85,6 +82,21 @@ def fetch_news():
             seen_urls.add(url)
             unique_articles.append(article)
 
+    # -----------------------------
+    # Python 层标题过滤（100% 精准）
+    # -----------------------------
+    def title_contains_keyword(title):
+        title_lower = title.lower()
+        return any(keyword.lower() in title_lower for keyword in KEYWORDS)
+
+    unique_articles = [
+        a for a in unique_articles
+        if title_contains_keyword(a.get('title', ''))
+    ]
+
+    # -----------------------------
+    # 翻译 + 格式化输出
+    # -----------------------------
     translator = Translator()
     news_content = ""
 
