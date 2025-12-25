@@ -24,10 +24,10 @@ KEYWORDS = [
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
     'omo', 'SOFOM', 'didi','inclusión financiera','Aplazo',
     'Mercado libre','mercado pago','Plata','Peso mexicano',
-    'Nu','crédito','bank','banco','bbva','spei','codi'，
-    'Préstamos','banorte','Condusef','CNBV','Banxico',
+    'Nu','crédito','bank','banco','bbva','spei','codi',
+    'Préstamos','Condusef','CNBV','Banxico','stablecoin',
     'RENIAI','Servicio de Administración Tributaria',
-    'crypto','afterpay','affirm','revolut','sofi','stablecoin'
+    'crypto','afterpay','affirm','revolut','sofi'
 ]
 
 def fetch_news():
