@@ -14,13 +14,7 @@ EMAIL_SENDER = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 #EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
 
-receivers = ["suh2012@outlook.com", 
-            "ying.he1998@outlook.com",
-            "cl@konektamx.com",
-            "IronEntrepre@gmail.com",
-            "shuaiw@gmail.com",
-            "kowloonjiang999@gmail.com"
-] # 用于邮件头显示 
+receivers = ["jiancheng.su@gmail.com"] # 用于邮件头显示 
 EMAIL_RECEIVER = ", ".join(receivers)
 
 print("DEBUG: receivers =", receivers)
@@ -29,11 +23,12 @@ KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
     'omo', 'SOFOM', 'didi','inclusión financiera','Aplazo',
-    'Mercado libre','mercado pago','Fintech','Plata','Peso mexicano',
+    'Mercado libre','mercado pago','Plata','Peso mexicano',
     'Nu','crédito','credit','bank','banco','bbva','santander',
     'Préstamos','préstamo','banorte','Condusef','CNBV','Banxico',
     'RENIAI','Servicio de Administración Tributaria','stablecoin',
-    'crypto'
+    'crypto','afterpay','affirm','revolut','sofi','financial inclusion',
+    'buró de crédito','spei','codi'
 ]
 
 def fetch_news():
