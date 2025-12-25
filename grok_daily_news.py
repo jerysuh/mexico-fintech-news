@@ -22,12 +22,11 @@ print("DEBUG: receivers =", receivers)
 KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
-    'omo', 'SOFOM', 'didi','inclusión financiera','Aplazo',
+    'SOFOM', 'didi','inclusión financiera','Aplazo',
     'Mercado libre','mercado pago','Plata','Peso mexicano',
-    'Nu','crédito','bank','banco','bbva','spei','codi',
+    'Nu','crédito', 'banco','bbva','spei','codi',
     'Préstamos','Condusef','CNBV','Banxico','stablecoin',
-    'RENIAI','Servicio de Administración Tributaria',
-    'crypto','afterpay','affirm','revolut','sofi'
+    'RENIAI','crypto','afterpay','affirm','revolut','sofi'
 ]
 
 def fetch_news():
