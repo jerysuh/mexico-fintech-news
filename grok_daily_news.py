@@ -24,10 +24,10 @@ KEYWORDS = [
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
     'omo', 'SOFOM', 'didi','inclusión financiera','Aplazo',
     'Mercado libre','mercado pago','Plata','Peso mexicano',
-    'Nu','crédito','credit','bank','banco','bbva','santander',
-    'Préstamos','préstamo','banorte','Condusef','CNBV','Banxico',
+    'Nu','crédito','bank','banco','bbva','santander',
+    'Préstamos','banorte','Condusef','CNBV','Banxico',
     'RENIAI','Servicio de Administración Tributaria','stablecoin',
-    'crypto','afterpay','affirm','revolut','sofi','financial inclusion',
+    'crypto','afterpay','affirm','revolut','sofi',
     'buró de crédito','spei','codi'
 ]
 
