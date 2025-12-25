@@ -25,7 +25,8 @@ KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
     'omo', 'SOFOM', 'didi','inclusión financiera','Aplazo',
-    'Mercado libre','mercado pago','Fintech','Plata'
+    'Mercado libre','mercado pago','Fintech','Plata','Peso mexicano',
+    'Nu','crédito','credit','bank','banco'
 ]
 
 def fetch_news():
