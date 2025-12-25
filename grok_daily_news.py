@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 import os
+import re
 import requests
 import smtplib
 from email.mime.text import MIMEText
@@ -24,7 +25,7 @@ KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
     'omo', 'SOFOM', 'didi','inclusión financiera','Aplazo',
-    'Mercado','Fintech','Plata'
+    'Mercado libre','mercado pago','Fintech','Plata'
 ]
 
 def fetch_news():
@@ -45,16 +46,16 @@ def fetch_news():
         'apiKey': NEWSAPI_KEY,
         'from': from_date,
         'to': to_date,
-        'pageSize': 50,
-        'qInTitle': Q_IN_TITLE  # 强制标题包含关键词（NewsAPI层）
+        'pageSize': 100,
+        'qInTitle': Q_IN_TITLE  # NewsAPI 层标题加权
     }
 
-    # English news: 必须包含 Mexico
+    # English news
     params_en = base_params.copy()
     params_en['language'] = 'en'
     params_en['q'] = QUERY_EN
 
-    # Spanish news: 必须包含 México
+    # Spanish news
     params_es = base_params.copy()
     params_es['language'] = 'es'
     params_es['q'] = QUERY_ES
@@ -83,11 +84,21 @@ def fetch_news():
             unique_articles.append(article)
 
     # -----------------------------
-    # Python 层标题过滤（100% 精准）
+    # 严格标题过滤（正则 + 单词边界）
     # -----------------------------
     def title_contains_keyword(title):
         title_lower = title.lower()
-        return any(keyword.lower() in title_lower for keyword in KEYWORDS)
+
+        for kw in KEYWORDS:
+            kw_lower = kw.lower()
+
+            # 精准匹配整个单词，避免误判
+            pattern = r'\b' + re.escape(kw_lower) + r'\b'
+
+            if re.search(pattern, title_lower):
+                return True
+
+        return False
 
     unique_articles = [
         a for a in unique_articles
@@ -129,7 +140,6 @@ def fetch_news():
             )
 
     return news_content or "No new articles found yesterday."
-
 
 def send_email(content):
     today = datetime.now().strftime("%Y-%m-%d")
