@@ -49,7 +49,7 @@ def fetch_news():
         'apiKey': NEWSAPI_KEY,
         'from': from_date,
         'to': to_date,
-        'pageSize': 100,
+        'pageSize': 50,
         'qInTitle': Q_IN_TITLE  # NewsAPI 层标题加权
     }
 
