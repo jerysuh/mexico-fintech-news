@@ -15,7 +15,11 @@ EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 #EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
 
 receivers = ["suh2012@outlook.com", 
-            "ying.he1998@outlook.com"
+            "ying.he1998@outlook.com",
+            "cl@konektamx.com",
+            "IronEntrepre@gmail.com",
+            "shuaiw@gmail.com",
+            "kowloonjiang999@gmail.com"
 ] # 用于邮件头显示 
 EMAIL_RECEIVER = ", ".join(receivers)
 
