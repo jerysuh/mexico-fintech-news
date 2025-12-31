@@ -26,11 +26,11 @@ EMAIL_RECEIVER = ", ".join(receivers)
 print("DEBUG: receivers =", receivers)
 
 KEYWORDS = [
-    'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 'fintech',
+    'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 
     'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
     'SOFOM', 'didi','inclusión financiera','Aplazo',
     'Mercado libre','mercado pago','Plata','Peso mexicano',
-    'Nu','crédito', 'banco','bbva','spei','codi',
+    'Nu','crédito', 'banco','bbva','spei','codi','fintech',
     'Préstamos','Condusef','CNBV','Banxico','stablecoin',
     'RENIAI','crypto','afterpay','affirm','revolut','sofi'
 ]
