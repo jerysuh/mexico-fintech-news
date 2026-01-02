@@ -27,9 +27,9 @@ print("DEBUG: receivers =", receivers)
 
 KEYWORDS = [
     'bnpl', 'kueski', 'lespago', 'payjoy', 'macropay', 
-    'stori', 'nubank', 'elektra', 'coppel', 'mottu', 'italika',
+    'stori', 'nubank', 'elektra', 'coppel', 'mottu', 
     'SOFOM', 'didi','inclusión financiera','Aplazo',
-    'Mercado libre','mercado pago','Plata','Peso mexicano',
+    'Mercado libre','mercado pago','Plata','italika',
     'Nu','crédito', 'banco','bbva','spei','codi','fintech',
     'Préstamos','Condusef','CNBV','Banxico','stablecoin',
     'RENIAI','crypto','afterpay','affirm','revolut','sofi'
