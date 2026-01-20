@@ -2,29 +2,22 @@
 import os
 import requests
 import smtplib
-import feedparser # 需在 requirements.txt 中添加
+import feedparser
 import time
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
+from googletrans import Translator  # 加回翻译库
 
 # --- 配置部分 ---
 NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER")
-EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") # 这里用你的应用专用密码
+EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") 
 
 # 接收者列表
-receivers = ["suh2012@outlook.com", 
-            "cl@konektamx.com",
-            "IronEntrepre@gmail.com",
-            "shuaiw@gmail.com",
-            "kowloonjiang999@gmail.com",
-            "ying.he1998@outlook.com"
-]
+receivers = ["sux@outlook.com"]
 EMAIL_RECEIVER = ", ".join(receivers)
 
-# 关键词分类优化
-# 1. 强特征词：只要出现这些词，基本就是目标新闻（不需要强制加 "Mexico" 限制，或者本身就在拉美语境下）
 BRANDS = [
     'kueski', 'clip', 'konfio', 'stori', 'nubank', 'albo', 'clarabank',
     'bitso', 'flink', 'kavak', 'jüsto', 'merama', 'nowports',
@@ -33,7 +26,6 @@ BRANDS = [
     'uallá', 'bineo', 'openbank', 'revolut mexico'
 ]
 
-# 2. 通用词：这些词太宽泛，必须配合 "Mexico" 上下文一起搜
 TOPICS = [
     'bnpl', 'buy now pay later', 'compra ahora paga después',
     'fintech', 'sofom', 'cnbv', 'banxico', 'condusef',
@@ -42,21 +34,25 @@ TOPICS = [
     'digital wallet', 'billetera digital', 'crypto regulation'
 ]
 
+def translate_text(text):
+    """
+    尝试翻译文本，如果失败（API限制），则返回原文
+    """
+    try:
+        translator = Translator()
+        # 自动检测源语言，翻译成英文
+        result = translator.translate(text, dest='en')
+        return result.text
+    except Exception as e:
+        print(f"Translation failed for '{text[:20]}...': {e}")
+        return text # 降级处理：返回原文，不要崩溃
+
 def fetch_google_news_rss():
-    """
-    使用 Google News RSS 获取新闻 (覆盖率通常比 NewsAPI 高)
-    """
     print("Fetching from Google News RSS...")
     articles = []
     
-    # 构建查询语句：(Brand1 OR Brand2 ...) OR ((Topic1 OR Topic2...) AND Mexico)
-    # 注意：Google RSS URL 长度有限制，如果词太多，建议分两次查。
-    # 这里我们演示分两次查以确保覆盖率。
-    
     queries = [
-        # 查询 1: 关注品牌 (限制在墨西哥版 Google News)
         " OR ".join(BRANDS),
-        # 查询 2: 关注行业话题
         f"({' OR '.join(TOPICS)}) AND (México OR Mexico)"
     ]
 
@@ -65,28 +61,25 @@ def fetch_google_news_rss():
     for q in queries:
         params = {
             'q': q,
-            'hl': 'es-419', # 拉美西班牙语
-            'gl': 'MX',     # 地理位置：墨西哥
+            'hl': 'es-419', 
+            'gl': 'MX',     
             'ceid': 'MX:es-419'
         }
-        # 构造 URL (feedparser 处理 params 不太方便，手动拼接更稳)
         query_string = requests.utils.quote(params['q'])
         url = f"{base_url}?q={query_string}&hl={params['hl']}&gl={params['gl']}&ceid={params['ceid']}"
         
         feed = feedparser.parse(url)
-        
-        # 过滤最近 24-48 小时的新闻 (RSS 有时会给旧的)
         cutoff_date = datetime.now() - timedelta(days=2) 
         
         for entry in feed.entries:
-            # 尝试解析时间，如果解析失败默认收录
             pub_date = None
             if hasattr(entry, 'published_parsed'):
                 pub_date = datetime.fromtimestamp(time.mktime(entry.published_parsed))
             
             if pub_date and pub_date < cutoff_date:
-                continue # 太旧了
+                continue
 
+            # 获取数据时先不翻译，发送前再翻译（节省资源）
             articles.append({
                 'title': entry.title,
                 'link': entry.link,
@@ -97,22 +90,14 @@ def fetch_google_news_rss():
     return articles
 
 def fetch_newsapi():
-    """
-    使用 NewsAPI 获取新闻 (作为补充)
-    """
     print("Fetching from NewsAPI...")
     url = 'https://newsapi.org/v2/everything'
     
     yesterday = datetime.utcnow() - timedelta(days=1)
     from_date = yesterday.strftime("%Y-%m-%d")
     
-    # 构造查询：只查 Top Brands 和 Topics，避免 URL 过长
-    # 移除 qInTitle，改用全文搜索 (q)
-    # NewsAPI 免费版 query 长度限制较严格 (500 chars)，我们需要精简
-    
-    # 精简版查询，防止 426 错误
-    short_brands = BRANDS[:10] # 取最重要的前10个
-    short_topics = TOPICS[:5]  # 取最重要的前5个
+    short_brands = BRANDS[:10]
+    short_topics = TOPICS[:5]
     
     query = f"({' OR '.join(short_brands)}) OR (({' OR '.join(short_topics)}) AND (Mexico OR México))"
     
@@ -121,7 +106,7 @@ def fetch_newsapi():
         'q': query, 
         'from': from_date,
         'sortBy': 'publishedAt',
-        'language': 'es', # 优先西语
+        'language': 'es',
         'pageSize': 50
     }
 
@@ -145,16 +130,12 @@ def fetch_newsapi():
         return []
 
 def deduplicate_articles(articles):
-    """
-    去重逻辑：优先保留 URL 不同的，如果标题极其相似也去掉
-    """
     seen_urls = set()
     seen_titles = set()
     unique = []
     
     for art in articles:
         url = art['link']
-        # 简单清理标题以便比较 (转小写，去空格)
         title_clean = art['title'].lower().strip()
         
         if url not in seen_urls and title_clean not in seen_titles:
@@ -170,16 +151,28 @@ def send_email(articles):
         return
 
     today = datetime.now().strftime("%Y-%m-%d")
-    subject = f"🇲🇽 Mexican Fintech & BNPL News - {today}"
+    subject = f"🇲🇽 Mexican Fintech News (Translated) - {today}"
 
-    # 生成 HTML 内容，看起来更舒服
+    print("Translating titles for email...")
+    
     html_content = "<h2>Daily Fintech Roundup (Mexico)</h2><hr>"
     html_content += f"<p>Found {len(articles)} articles.</p><ul>"
     
     for art in articles:
+        # --- 在这里进行翻译 ---
+        original_title = art['title']
+        translated_title = translate_text(original_title)
+        
+        # 如果翻译结果和原文一样，说明是英文或翻译失败，只显示一行
+        if translated_title == original_title:
+             display_title = f"<b>{original_title}</b>"
+        else:
+            # 否则显示双语
+             display_title = f"<b>{translated_title}</b><br><span style='font-size:12px; color:#888;'>Orignal: {original_title}</span>"
+
         html_content += f"""
-        <li style="margin-bottom: 15px;">
-            <b><a href="{art['link']}">{art['title']}</a></b><br>
+        <li style="margin-bottom: 20px;">
+            <a href="{art['link']}" style="text-decoration:none; color:#1a0dab;">{display_title}</a><br>
             <span style="color: #666; font-size: 12px;">
                 Source: {art['source']} | Date: {art['published']}
             </span>
@@ -191,7 +184,7 @@ def send_email(articles):
     msg['From'] = EMAIL_SENDER
     msg['To'] = EMAIL_RECEIVER
     msg['Subject'] = subject
-    msg.attach(MIMEText(html_content, 'html')) # 发送 HTML 格式
+    msg.attach(MIMEText(html_content, 'html'))
 
     try:
         server = smtplib.SMTP('smtp.gmail.com', 587)
@@ -204,17 +197,11 @@ def send_email(articles):
         print(f"Error sending email: {e}")
 
 if __name__ == "__main__":
-    # 1. 获取两路数据
     news_rss = fetch_google_news_rss()
     news_api = fetch_newsapi()
-    
-    # 2. 合并数据
     all_news = news_rss + news_api
-    
-    # 3. 去重
     final_news = deduplicate_articles(all_news)
     
-    # 4. 发送
     if final_news:
         send_email(final_news)
     else:
