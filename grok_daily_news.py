@@ -4,62 +4,127 @@ import requests
 import smtplib
 import feedparser
 import time
+import re
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
-from googletrans import Translator  # 加回翻译库
+from googletrans import Translator
 
 # --- 配置部分 ---
 NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") 
 
-# 接收者列表
-receivers = ["suh2012@outlook.com", 
-            "cl@konektamx.com",
-            "IronEntrepre@gmail.com",
-            "shuaiw@gmail.com",
-            "kowloonjiang999@gmail.com",
-            "ying.he1998@outlook.com"
-]
+receivers = ["sux@outlook.com"]
 EMAIL_RECEIVER = ", ".join(receivers)
 
-BRANDS = [
-    'kueski', 'clip', 'konfio', 'stori', 'nubank', 'albo', 'clarabank',
-    'bitso', 'flink', 'kavak', 'jüsto', 'merama', 'nowports',
-    'confio', 'yotepresto', 'kubo financiero', 'doopla', 'afluenta',
+# --- 1. 关键词优化 ---
+
+# 安全品牌 (Unique Brands)：这些名字很独特，直接搜通常没问题
+SAFE_BRANDS = [
+    'kueski', 'konfio', 'stori', 'nubank', 'clarabank',
+    'bitso', 'flink', 'kavak', 'merama', 'nowports',
+    'yotepresto', 'kubo financiero', 'doopla', 'afluenta',
     'mercado pago', 'spin by oxxo', 'rappi', 'didi préstamo',
     'uallá', 'bineo', 'openbank', 'revolut mexico'
 ]
 
+# 歧义品牌 (Ambiguous Brands)：必须配合上下文才能确认是Fintech
+# 格式：'品牌名': ['必须包含的上下文词1', '上下文词2', ...]
+AMBIGUOUS_BRANDS = {
+    'clip': ['pagos', 'terminal', 'fintech', 'lector', 'tarjeta', 'unicornio'],
+    'plata': ['card', 'tarjeta', 'fintech', 'crédito'],
+    'jüsto': ['supermercado', 'weder', 'online', 'digital', 'startup'],
+    'justo': ['supermercado', 'weder', 'online', 'digital', 'startup'], # 防止没写变音符号
+    'albo': ['banco', 'fintech', 'cuenta', 'tarjeta']
+}
+
+# 行业话题 (Topics)
 TOPICS = [
-    'bnpl', 'buy now pay later', 'compra ahora paga después',
+    'bnpl', '"buy now pay later"', '"compra ahora paga después"', # 加引号强制短语匹配
     'fintech', 'sofom', 'cnbv', 'banxico', 'condusef',
     'spei', 'codi', 'dimo', 'open finance', 'open banking',
-    'inclusión financiera', 'medios de pago', 'neobanco',
-    'digital wallet', 'billetera digital', 'crypto regulation'
+    'inclusión financiera', 'neobanco',
+    'billetera digital', 'crypto regulation', 'stablecoin'
+]
+
+# --- 2. 垃圾清洗黑名单 (Blacklist) ---
+# 如果标题包含这些词，直接扔掉
+EXCLUDED_KEYWORDS = [
+    'marvel', 'cine', 'película', 'serie', 'netflix', 'hbo', 'disney', 'actor', 'actriz', # 娱乐
+    'zapatos', 'botines', 'moda', 'ropa', 'vestido', 'zara', 'h&m', 'camper', # 时尚
+    'gato', 'perro', 'mascota', 'veterinario', 'clip de plástico', # 宠物/生活
+    'lidl', 'aldi', 'oferta', 'descuento', 'chollos', 'taladro', 'bricolaje', # 超市/工具
+    'fútbol', 'soccer', 'liga mx', # 体育
+    'bridgerton', 'dicaprio' # 特定干扰项
 ]
 
 def translate_text(text):
-    """
-    尝试翻译文本，如果失败（API限制），则返回原文
-    """
     try:
         translator = Translator()
-        # 自动检测源语言，翻译成英文
         result = translator.translate(text, dest='en')
         return result.text
     except Exception as e:
-        print(f"Translation failed for '{text[:20]}...': {e}")
-        return text # 降级处理：返回原文，不要崩溃
+        print(f"Translation failed: {e}")
+        return text
+
+def is_article_relevant(title, link):
+    """
+    核心过滤逻辑：决定一篇文章是否保留
+    """
+    title_lower = title.lower()
+    link_lower = link.lower()
+    
+    # 1. 黑名单检查 (由用户反馈添加)
+    for bad_word in EXCLUDED_KEYWORDS:
+        if bad_word in title_lower:
+            print(f"Filtered out (Blacklist): {bad_word} found in '{title}'")
+            return False
+
+    # 2. 检查歧义品牌 (Context Check)
+    # 如果标题里只有 'clip' 但没有 'pagos'/'fintech' 等，则过滤
+    for brand, context_words in AMBIGUOUS_BRANDS.items():
+        # 使用正则匹配单词边界，防止 'eclipse' 匹配到 'clip'
+        if re.search(r'\b' + re.escape(brand) + r'\b', title_lower):
+            # 找到了歧义词，现在检查是否有上下文
+            has_context = any(ctx in title_lower for ctx in context_words)
+            if not has_context:
+                print(f"Filtered out (Ambiguous): '{brand}' without context in '{title}'")
+                return False
+            else:
+                return True # 通过歧义检查，且有上下文，保留
+
+    # 3. 检查安全品牌
+    for brand in SAFE_BRANDS:
+        if brand in title_lower:
+            return True
+
+    # 4. 检查话题
+    for topic in TOPICS:
+        clean_topic = topic.replace('"', '') # 去掉引号做匹配
+        if clean_topic in title_lower:
+            return True
+
+    # 如果到了这里还没返回 True，说明虽然API查到了，但 Python 复核没通过
+    return False
 
 def fetch_google_news_rss():
     print("Fetching from Google News RSS...")
     articles = []
     
+    # 构造查询：只查 Top Brands 和 Topics
+    # Google RSS 支持加引号强制匹配短语
+    
+    safe_brands_str = " OR ".join(SAFE_BRANDS)
+    # 对于歧义词，我们在 RSS 查询阶段就加上简单的限定，减少垃圾数据量
+    ambiguous_query = "(Clip AND (pagos OR fintech)) OR (Plata AND (tarjeta OR fintech)) OR (Jüsto AND supermercado)"
+    
+    topic_query = f"({' OR '.join(TOPICS)}) AND (México OR Mexico)"
+    
+    # 合并成两个大查询以避免 URL 过长
     queries = [
-        " OR ".join(BRANDS),
-        f"({' OR '.join(TOPICS)}) AND (México OR Mexico)"
+        f"{safe_brands_str} OR {ambiguous_query}",
+        topic_query
     ]
 
     base_url = "https://news.google.com/rss/search"
@@ -85,27 +150,28 @@ def fetch_google_news_rss():
             if pub_date and pub_date < cutoff_date:
                 continue
 
-            # 获取数据时先不翻译，发送前再翻译（节省资源）
-            articles.append({
-                'title': entry.title,
-                'link': entry.link,
-                'published': entry.published,
-                'source': entry.source.title if hasattr(entry, 'source') else 'Google News'
-            })
+            # --- 在这里调用严格过滤器 ---
+            if is_article_relevant(entry.title, entry.link):
+                articles.append({
+                    'title': entry.title,
+                    'link': entry.link,
+                    'published': entry.published,
+                    'source': entry.source.title if hasattr(entry, 'source') else 'Google News'
+                })
             
     return articles
 
 def fetch_newsapi():
     print("Fetching from NewsAPI...")
+    # NewsAPI 免费版不适合跑太多复杂逻辑，只跑最核心的
     url = 'https://newsapi.org/v2/everything'
     
     yesterday = datetime.utcnow() - timedelta(days=1)
     from_date = yesterday.strftime("%Y-%m-%d")
     
-    short_brands = BRANDS[:10]
-    short_topics = TOPICS[:5]
-    
-    query = f"({' OR '.join(short_brands)}) OR (({' OR '.join(short_topics)}) AND (Mexico OR México))"
+    # 精简查询
+    short_brands = SAFE_BRANDS[:10]
+    query = f"({' OR '.join(short_brands)}) OR Fintech OR BNPL OR SOFOM"
     
     params = {
         'apiKey': NEWSAPI_KEY,
@@ -120,16 +186,15 @@ def fetch_newsapi():
         response = requests.get(url, params=params)
         data = response.json()
         
-        if data.get('status') != 'ok':
-            print(f"NewsAPI Error: {data.get('message')}")
-            return []
-            
-        return [{
+        raw_articles = [{
             'title': a['title'],
             'link': a['url'],
             'published': a['publishedAt'],
             'source': a['source']['name']
         } for a in data.get('articles', [])]
+
+        # 同样应用严格过滤器
+        return [a for a in raw_articles if is_article_relevant(a['title'], a['link'])]
         
     except Exception as e:
         print(f"NewsAPI Request Failed: {e}")
@@ -157,24 +222,21 @@ def send_email(articles):
         return
 
     today = datetime.now().strftime("%Y-%m-%d")
-    subject = f"🇲🇽 Mexican Fintech News (Translated) - {today}"
+    subject = f"🇲🇽 Mexican Fintech News (Filtered) - {today}"
 
-    print("Translating titles for email...")
+    print(f"Preparing email with {len(articles)} articles...")
     
     html_content = "<h2>Daily Fintech Roundup (Mexico)</h2><hr>"
-    html_content += f"<p>Found {len(articles)} articles.</p><ul>"
+    html_content += f"<p>Found {len(articles)} relevant articles.</p><ul>"
     
     for art in articles:
-        # --- 在这里进行翻译 ---
         original_title = art['title']
         translated_title = translate_text(original_title)
         
-        # 如果翻译结果和原文一样，说明是英文或翻译失败，只显示一行
         if translated_title == original_title:
              display_title = f"<b>{original_title}</b>"
         else:
-            # 否则显示双语
-             display_title = f"<b>{translated_title}</b><br><span style='font-size:12px; color:#888;'>Orignal: {original_title}</span>"
+             display_title = f"<b>{translated_title}</b><br><span style='font-size:12px; color:#888;'>Original: {original_title}</span>"
 
         html_content += f"""
         <li style="margin-bottom: 20px;">
@@ -211,4 +273,4 @@ if __name__ == "__main__":
     if final_news:
         send_email(final_news)
     else:
-        print("No news found today.")
+        print("No relevant news found today.")
