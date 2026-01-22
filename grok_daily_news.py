@@ -51,12 +51,13 @@ TOPICS = [
 # --- 2. 垃圾清洗黑名单 (Blacklist) ---
 # 如果标题包含这些词，直接扔掉
 EXCLUDED_KEYWORDS = [
-    'marvel', 'cine', 'película', 'serie', 'netflix', 'hbo', 'disney', 'actor', 'actriz', # 娱乐
-    'zapatos', 'botines', 'moda', 'ropa', 'vestido', 'zara', 'h&m', 'camper', # 时尚
-    'gato', 'perro', 'mascota', 'veterinario', 'clip de plástico', # 宠物/生活
-    'lidl', 'aldi', 'oferta', 'descuento', 'chollos', 'taladro', 'bricolaje', # 超市/工具
-    'fútbol', 'soccer', 'liga mx', # 体育
-    'bridgerton', 'dicaprio' # 特定干扰项
+    'marvel', 'cine', 'película', 'netflix', 'hbo', 'disney', 'actor', 'actriz', 
+    'temporada', 'episodio', 'capítulo', 'tráiler', 'estreno', 
+    'zapatos', 'botines', 'moda', 'ropa', 'vestido', 'zara', 'h&m', 'camper',
+    'gato', 'perro', 'mascota', 'veterinario', 'clip de plástico',
+    'lidl', 'aldi', 'oferta', 'descuento', 'chollos', 'taladro', 'bricolaje',
+    'fútbol', 'soccer', 'liga mx',
+    'bridgerton', 'dicaprio'
 ]
 
 def translate_text(text):
