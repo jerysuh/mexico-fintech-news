@@ -253,7 +253,7 @@ def send_email(articles):
         return
 
     today = datetime.now().strftime("%Y-%m-%d")
-    subject = f"🇲🇽 Mexican Fintech News (Filtered) - {today}"
+    subject = f"🇲🇽 Mexican Fintech News - {today}"
 
     print(f"Preparing email with {len(articles)} articles...")
     
