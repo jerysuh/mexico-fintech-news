@@ -15,7 +15,13 @@ NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") 
 
-receivers = ["sux@outlook.com"]
+receivers = ["suh2012@outlook.com", 
+            "cl@konektamx.com",
+            "IronEntrepre@gmail.com",
+            "shuaiw@gmail.com",
+            "kowloonjiang999@gmail.com",
+            "ying.he1998@outlook.com"
+]
 EMAIL_RECEIVER = ", ".join(receivers)
 
 # --- 1. 关键词优化 ---
