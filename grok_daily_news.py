@@ -74,26 +74,28 @@ def is_article_relevant(title, link):
     核心过滤逻辑：决定一篇文章是否保留
     """
     title_lower = title.lower()
-    link_lower = link.lower()
     
-    # 1. 黑名单检查 (由用户反馈添加)
+    # --- 修复点：黑名单检查改为正则匹配 (Word Boundary) ---
     for bad_word in EXCLUDED_KEYWORDS:
-        if bad_word in title_lower:
+        # 1. 对关键词进行正则转义 (防止关键词里有 . * 等特殊符号)
+        # 2. 加上 \b 表示单词边界
+        # 效果：'ropa' 只会匹配 "ropa"，不会匹配 "Europa"
+        pattern = r'\b' + re.escape(bad_word) + r'\b'
+        
+        if re.search(pattern, title_lower):
             print(f"Filtered out (Blacklist): {bad_word} found in '{title}'")
             return False
+    # ----------------------------------------------------
 
     # 2. 检查歧义品牌 (Context Check)
-    # 如果标题里只有 'clip' 但没有 'pagos'/'fintech' 等，则过滤
     for brand, context_words in AMBIGUOUS_BRANDS.items():
-        # 使用正则匹配单词边界，防止 'eclipse' 匹配到 'clip'
         if re.search(r'\b' + re.escape(brand) + r'\b', title_lower):
-            # 找到了歧义词，现在检查是否有上下文
             has_context = any(ctx in title_lower for ctx in context_words)
             if not has_context:
                 print(f"Filtered out (Ambiguous): '{brand}' without context in '{title}'")
                 return False
             else:
-                return True # 通过歧义检查，且有上下文，保留
+                return True 
 
     # 3. 检查安全品牌
     for brand in SAFE_BRANDS:
@@ -102,11 +104,10 @@ def is_article_relevant(title, link):
 
     # 4. 检查话题
     for topic in TOPICS:
-        clean_topic = topic.replace('"', '') # 去掉引号做匹配
+        clean_topic = topic.replace('"', '') 
         if clean_topic in title_lower:
             return True
 
-    # 如果到了这里还没返回 True，说明虽然API查到了，但 Python 复核没通过
     return False
 
 def fetch_google_news_rss():
