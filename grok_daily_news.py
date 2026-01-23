@@ -114,23 +114,35 @@ def fetch_google_news_rss():
     print("Fetching from Google News RSS...")
     articles = []
     
-    # 构造查询：只查 Top Brands 和 Topics
-    # Google RSS 支持加引号强制匹配短语
+    # 1. 辅助函数：把大列表切成小块，每块 n 个
+    def chunk_list(data, size):
+        for i in range(0, len(data), size):
+            yield data[i:i + size]
+
+    # 2. 准备查询队列
+    queries = []
     
-    safe_brands_str = " OR ".join(SAFE_BRANDS)
-    # 对于歧义词，我们在 RSS 查询阶段就加上简单的限定，减少垃圾数据量
-    ambiguous_query = "(Clip AND (pagos OR fintech)) OR (Plata AND (tarjeta OR fintech)) OR (Jüsto AND supermercado)"
-    
-    topic_query = f"({' OR '.join(TOPICS)}) AND (México OR Mexico)"
-    
-    # 合并成两个大查询以避免 URL 过长
-    queries = [
-        f"{safe_brands_str} OR {ambiguous_query}",
-        topic_query
-    ]
+    # A. 安全品牌：每 5 个一组 (防止 URL 过长导致 Google 拒接)
+    for batch in chunk_list(SAFE_BRANDS, 5):
+        query = " OR ".join(batch)
+        queries.append(f"{query}")
+
+    # B. 歧义品牌：逐个单独查询 (因为带有复杂的 AND 逻辑)
+    for brand, context_words in AMBIGUOUS_BRANDS.items():
+        # 逻辑：Clip AND (pagos OR terminal OR ...)
+        context_query = " OR ".join(context_words)
+        query = f"{brand} AND ({context_query})"
+        queries.append(query)
+
+    # C. 话题：单独查询
+    # 注意：这里去掉了 (Mexico OR México) 的强制文本限制，改用 gl=MX 参数控制
+    # 这样能抓到更多虽然没写 "Mexico" 但发布在墨西哥媒体上的新闻
+    topic_query = " OR ".join(TOPICS)
+    queries.append(topic_query)
 
     base_url = "https://news.google.com/rss/search"
     
+    # 3. 执行循环查询
     for q in queries:
         params = {
             'q': q,
@@ -138,28 +150,39 @@ def fetch_google_news_rss():
             'gl': 'MX',     
             'ceid': 'MX:es-419'
         }
+        # 打印正在查什么，方便调试
+        # print(f"DEBUG: Querying -> {q[:50]}...") 
+        
         query_string = requests.utils.quote(params['q'])
         url = f"{base_url}?q={query_string}&hl={params['hl']}&gl={params['gl']}&ceid={params['ceid']}"
         
-        feed = feedparser.parse(url)
-        cutoff_date = datetime.now() - timedelta(days=2) 
-        
-        for entry in feed.entries:
-            pub_date = None
-            if hasattr(entry, 'published_parsed'):
-                pub_date = datetime.fromtimestamp(time.mktime(entry.published_parsed))
+        try:
+            feed = feedparser.parse(url)
             
-            if pub_date and pub_date < cutoff_date:
-                continue
+            # 调试信息：看看这一批次抓到了多少
+            if len(feed.entries) > 0:
+                print(f"  > Found {len(feed.entries)} raw articles for query: {q[:30]}...")
+            
+            cutoff_date = datetime.now() - timedelta(days=2) 
+            
+            for entry in feed.entries:
+                pub_date = None
+                if hasattr(entry, 'published_parsed'):
+                    pub_date = datetime.fromtimestamp(time.mktime(entry.published_parsed))
+                
+                if pub_date and pub_date < cutoff_date:
+                    continue
 
-            # --- 在这里调用严格过滤器 ---
-            if is_article_relevant(entry.title, entry.link):
-                articles.append({
-                    'title': entry.title,
-                    'link': entry.link,
-                    'published': entry.published,
-                    'source': entry.source.title if hasattr(entry, 'source') else 'Google News'
-                })
+                # 调用过滤器
+                if is_article_relevant(entry.title, entry.link):
+                    articles.append({
+                        'title': entry.title,
+                        'link': entry.link,
+                        'published': entry.published,
+                        'source': entry.source.title if hasattr(entry, 'source') else 'Google News'
+                    })
+        except Exception as e:
+            print(f"Error fetching RSS: {e}")
             
     return articles
 
