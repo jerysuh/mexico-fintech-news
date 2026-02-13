@@ -29,10 +29,11 @@ EMAIL_RECEIVER = ", ".join(receivers)
 # 安全品牌 (Unique Brands)：这些名字很独特，直接搜通常没问题
 SAFE_BRANDS = [
     'kueski', 'konfio', 'stori', 'nubank', 'clarabank',
+    'sofom', 'cnbv', 'banxico', 'condusef', 'spei', 
     'bitso', 'flink', 'kavak', 'merama', 'nowports',
     'yotepresto', 'kubo financiero', 'doopla', 'afluenta',
     'mercado pago', 'spin by oxxo', 'rappi', 'didi préstamo',
-    'uallá', 'bineo', 'openbank', 'revolut mexico'
+    'uallá', 'bineo', 'openbank', 'revolut mexico','aplazo'
 ]
 
 # 歧义品牌 (Ambiguous Brands)：必须配合上下文才能确认是Fintech
@@ -48,8 +49,7 @@ AMBIGUOUS_BRANDS = {
 # 行业话题 (Topics)
 TOPICS = [
     'bnpl', '"buy now pay later"', '"compra ahora paga después"', # 加引号强制短语匹配
-    'fintech', 'sofom', 'cnbv', 'banxico', 'condusef',
-    'spei', 'codi', 'dimo', 'open finance', 'open banking',
+    'fintech','codi', 'dimo', 'open finance', 'open banking',
     'inclusión financiera', 'neobanco',
     'billetera digital', 'crypto regulation', 'stablecoin'
 ]
