@@ -20,7 +20,10 @@ receivers = ["suh2012@outlook.com",
             "IronEntrepre@gmail.com",
             "shuaiw@gmail.com",
             "kowloonjiang999@gmail.com",
-            "ying.he1998@outlook.com"
+            "ying.he1998@outlook.com",
+            "jason@konektamx.com",
+            "meng.z@konektamx.com",
+            "lenny@konektamx.com"
 ]
 EMAIL_RECEIVER = ", ".join(receivers)
 
