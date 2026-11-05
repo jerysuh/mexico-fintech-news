@@ -17,10 +17,10 @@ EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 
 receivers = ["suh2012@outlook.com", 
             "shuaiw@gmail.com",
-            "kowloonjiang999@gmail.com",
             "ying.he1998@outlook.com",
             "eason@konexamx.com",
-            "lucy@konexamx.com",
+            "andy.shao@konexamx.com",
+            "antonio@konexamx.com",
             "arturo.gracia@konexamx.com"
 ]
 EMAIL_RECEIVER = ", ".join(receivers)
