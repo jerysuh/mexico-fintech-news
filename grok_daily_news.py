@@ -15,7 +15,7 @@ NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") 
 
-receivers = ["suh2012@outlook.com", 
+receivers = ["cdmxsu2025@gmail.com", 
             "shuaiw@gmail.com",
             "ying.he1998@outlook.com",
             "eason@konexamx.com",
