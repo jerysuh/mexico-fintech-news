@@ -19,7 +19,6 @@ receivers = ["cdmxsu2025@gmail.com",
             "shuaiw@gmail.com",
             "ying.he1998@outlook.com",
             "eason@konexamx.com",
-            "andy.shao@konexamx.com",
             "antonio@konexamx.com",
             "arturo.gracia@konexamx.com"
 ]
